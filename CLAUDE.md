@@ -529,10 +529,13 @@ Number anything the user might pick from — questions, options, brainstorms, su
 
 ## Git identity and email privacy
 
-Never let a real email reach anything published — commit metadata included. Commit with the GitHub noreply address; the author name is free.
+Never let a real email reach anything published — commit metadata included. Commit with the GitHub login as the author name and the GitHub noreply address as the email.
 
 ```
-git -c user.name="<name>" -c user.email="$(gh api user -q '"\(.id)+\(.login)@users.noreply.github.com"')" commit -q -F - <<'EOF'
+L=$(gh api user -q .login) && E=$(gh api user -q '"\(.id)+\(.login)@users.noreply.github.com"') &&
+case "$L" in ''|*[!A-Za-z0-9-]*) echo "not a GitHub login: $L" >&2; false ;; esac &&
+case "$E" in [0-9]*+*@users.noreply.github.com) true ;; *) echo "not a noreply address: $E" >&2; false ;; esac &&
+git -c user.name="$L" -c user.email="$E" commit -q -F - <<'EOF'
 ```
 
 `git config user.email` is usually already the noreply form; overriding it with a "real" address is how the leak happens. Check before committing and after pushing — the public API is what counts, not the local repo:
